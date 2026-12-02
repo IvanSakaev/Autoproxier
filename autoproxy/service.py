@@ -401,7 +401,6 @@ class AutoProxy:
                 )
                 self.recovery_done.clear()
                 self.activate(None)
-                self.request_scan()
                 try:
                     await self.select(ranked)
                 finally:
