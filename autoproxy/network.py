@@ -271,16 +271,17 @@ async def measure(settings, core, target, timeout, limit):
 
 
 async def https_probe(core, settings):
+    first = None
     for target in settings.check_urls:
-        try:
-            status, code, _, first, _ = await measure(
-                settings, core, target, settings.https_timeout, 64 * 1024
-            )
-            if status == 0 and 200 <= code < 300:
-                return first
-        except OSError:
+        status, code, _, lat, _ = await measure(
+            settings, core, target, settings.https_timeout, 64 * 1024
+        )
+        if first is None:
+            first = lat
+        if status == 0 and 200 <= code < 300:
             continue
-    raise OSError("HTTPS check failed")
+        raise OSError("HTTPS check failed")
+    return first
 
 
 async def speed_probe(core, settings):
