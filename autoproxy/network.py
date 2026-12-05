@@ -257,7 +257,7 @@ async def tunnel_probe(core, settings):
 
 async def measure(settings, core, target, timeout, limit):
     status, output = await curl(
-        settings, "--fail", "--proxy", f"socks5h://{LOOPBACK}:{core.port}",
+        settings, "--fail", "--location", "--proxy", f"socks5h://{LOOPBACK}:{core.port}",
         "--proxy-user", f"autoproxy:{core.password}", "--max-time", str(timeout),
         "--max-filesize", str(limit), "--output", "/dev/null",
         "--write-out", "%{response_code} %{size_download} %{time_starttransfer} %{time_total}",
@@ -271,16 +271,16 @@ async def measure(settings, core, target, timeout, limit):
 
 
 async def https_probe(core, settings):
+    first = None
     for target in settings.check_urls:
-        try:
-            status, code, _, first, _ = await measure(
-                settings, core, target, settings.https_timeout, 64 * 1024
-            )
-            if status == 0 and 200 <= code < 300:
-                return first
-        except OSError:
-            continue
-    raise OSError("HTTPS check failed")
+        status, code, _, lat, _ = await measure(
+            settings, core, target, settings.https_timeout, 64 * 1024
+        )
+        if not (status in [0, 63] and 200 <= code < 300):
+            raise OSError("HTTPS check failed")
+        if first is None:
+            first = lat
+    return first
 
 
 async def speed_probe(core, settings):
